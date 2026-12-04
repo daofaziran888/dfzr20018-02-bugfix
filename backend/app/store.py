@@ -23,7 +23,7 @@ _CROSS_REFS: dict[str, dict[str, str]] = {
     "harvest": {"关联地块": "plot", "种源编号": "seed_source"},
     "processing": {"关联采收批次": "harvest"},
     "quality_test": {"关联采收批次": "harvest", "关联加工批次": "processing"},
-    "warehouse": {"关联检测报告": "quality_test"},
+    "warehouse": {"关联检测报告": "quality_test", "关联采收批次": "harvest", "关联加工批次": "processing"},
     "trace_code": {"关联仓储批次": "warehouse", "关联检测报告": "quality_test"},
     "purchase": {"关联仓储批次": "warehouse"},
     "shipment": {"关联订单": "purchase", "关联仓储批次": "warehouse"},

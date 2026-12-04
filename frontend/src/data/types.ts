@@ -19,6 +19,10 @@ export type ModuleMeta = {
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
   metrics: string[]
+  /** 登记表单中除列表字段外需要采集的跨模块关联字段 */
+  createFields?: string[]
+  /** 登记时按所填编号探查关联记录，把对方实际覆盖范围显示在表单上 */
+  probe?: { field: string; module: string; label: string }
 }
 
 export type PageResult = {

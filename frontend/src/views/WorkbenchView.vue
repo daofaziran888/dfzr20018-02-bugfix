@@ -73,10 +73,11 @@
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
-        <label v-for="field in meta.fields" :key="field" class="create-field">
+        <label v-for="field in createFieldList" :key="field" class="create-field">
           <span>{{ field }}</span>
           <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="meta.fields.slice(0, 3).includes(field)" />
         </label>
+        <p v-if="meta.probe && probeText" class="probe-hint" data-testid="probe-coverage">{{ probeText }}</p>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
@@ -94,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import {
   createEntry,
@@ -114,7 +115,9 @@ const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
+const createFieldList = [...meta.fields, ...(meta.createFields ?? [])]
 const createValues = ref<Record<string, string>>({})
+const probeText = ref('')
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -145,10 +148,39 @@ async function exportRows() {
 }
 
 function openCreate() {
-  createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+  createValues.value = Object.fromEntries(createFieldList.map((field) => [field, '']))
+  probeText.value = ''
   errorMessage.value = ''
   showCreate.value = true
 }
+
+// 质检批次核对凭据：按所填关联编号探查对方记录，认出报告实际覆盖的货。
+watch(
+  () => (meta.probe ? createValues.value[meta.probe.field] : ''),
+  async (value) => {
+    const probe = meta.probe
+    if (!probe) return
+    const refId = String(value ?? '').trim()
+    if (!refId) {
+      probeText.value = ''
+      return
+    }
+    try {
+      const result = await listEntries(probe.module, { 登记编号: refId })
+      const hit = result.items.find((row) => String(row['登记编号'] ?? '') === refId)
+      if (!hit) {
+        probeText.value = `${probe.label}：未找到登记编号为 ${refId} 的记录`
+        return
+      }
+      const harvest = String(hit['关联采收批次'] ?? '').trim() || '（未登记）'
+      const process = String(hit['关联加工批次'] ?? '').trim()
+      const processText = process || '未覆盖加工成品（原药检测）'
+      probeText.value = `${probe.label}：${refId} 实际覆盖 采收批次 ${harvest} ／ 加工批次 ${processText}（当前状态：${hit.status}）`
+    } catch {
+      probeText.value = ''
+    }
+  },
+)
 
 async function submitCreate() {
   creating.value = true

@@ -97,6 +97,7 @@ export const MODULES: ModuleMeta[] = [
     hold: null,
     actionTargets: {"登记采收": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"},
     metrics: ["采收批次总数", "待确认采收", "已确认采收"],
+    createFields: ["关联地块", "种源编号"],
   },
   {
     key: "processing",
@@ -109,6 +110,7 @@ export const MODULES: ModuleMeta[] = [
     hold: null,
     actionTargets: {"登记加工": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"},
     metrics: ["加工记录总数", "待确认加工", "已确认加工"],
+    createFields: ["关联采收批次"],
   },
   {
     key: "quality_test",
@@ -121,6 +123,7 @@ export const MODULES: ModuleMeta[] = [
     hold: null,
     actionTargets: {"提交检测": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"},
     metrics: ["检测报告总数", "待确认检测", "已确认检测"],
+    createFields: ["关联采收批次", "关联加工批次"],
   },
   {
     key: "warehouse",
@@ -133,6 +136,8 @@ export const MODULES: ModuleMeta[] = [
     hold: null,
     actionTargets: {"登记入库": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"},
     metrics: ["入库记录总数", "待确认入库", "已确认入库"],
+    createFields: ["关联检测报告", "关联采收批次", "关联加工批次"],
+    probe: { field: "关联检测报告", module: "quality_test", label: "质检批次核对凭据" },
   },
   {
     key: "trace_code",
